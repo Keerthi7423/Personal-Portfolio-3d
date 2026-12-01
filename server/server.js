@@ -50,8 +50,13 @@ app.use(cors({
 app.use(express.json({ limit: '10kb' })); // Restrict payload size against flood attacks
 app.use(cookieParser());
 
-// 4. Sanitize against NoSQL Query Injection
-app.use(mongoSanitize());
+// 4. Sanitize against NoSQL Query Injection (Express 5 compatible)
+app.use((req, res, next) => {
+    if (req.body) mongoSanitize.sanitize(req.body);
+    if (req.params) mongoSanitize.sanitize(req.params);
+    if (req.query) mongoSanitize.sanitize(req.query);
+    next();
+});
 
 // 5. Global Rate Limiter for all API endpoints
 app.use('/api', apiLimiter);
