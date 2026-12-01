@@ -1,6 +1,7 @@
 const Message = require('../models/Message');
 const asyncHandler = require('../middleware/asyncHandler');
 const ErrorResponse = require('../utils/errorResponse');
+const sendEmail = require('../utils/sendEmail');
 
 // @desc    Get all messages (Admin inbox with pagination & unread count)
 // @route   GET /api/messages
@@ -13,6 +14,18 @@ const getMessages = asyncHandler(async (req, res, next) => {
     const query = {};
     if (req.query.read !== undefined) {
         query.read = req.query.read === 'true';
+    }
+
+    // Case-insensitive search across name, email, subject, and message
+    if (req.query.search) {
+        const safeSearch = req.query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const searchRegex = new RegExp(safeSearch, 'i');
+        query.$or = [
+            { name: searchRegex },
+            { email: searchRegex },
+            { subject: searchRegex },
+            { message: searchRegex }
+        ];
     }
 
     const total = await Message.countDocuments(query);
@@ -48,6 +61,24 @@ const createMessage = asyncHandler(async (req, res, next) => {
         subject,
         message
     });
+
+    // Send email notification (non-blocking / graceful failure)
+    try {
+        await sendEmail({
+            subject: `📬 New Portfolio Message: ${newMessage.subject}`,
+            text: `From: ${newMessage.name} (${newMessage.email})\n\n${newMessage.message}`,
+            html: `
+                <h2>New Message from Your Portfolio</h2>
+                <p><strong>Name:</strong> ${newMessage.name}</p>
+                <p><strong>Email:</strong> ${newMessage.email}</p>
+                <p><strong>Subject:</strong> ${newMessage.subject}</p>
+                <hr />
+                <p>${newMessage.message}</p>
+            `
+        });
+    } catch (emailErr) {
+        console.error(`⚠️ Email notification failed: ${emailErr.message}`);
+    }
 
     res.status(201).json({
         success: true,

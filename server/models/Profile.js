@@ -28,7 +28,15 @@ const ProfileSchema = new mongoose.Schema(
             type: String,
             default: ''
         },
+        photoPublicId: {
+            type: String,
+            default: ''
+        },
         resumeUrl: {
+            type: String,
+            default: ''
+        },
+        resumePublicId: {
             type: String,
             default: ''
         },
