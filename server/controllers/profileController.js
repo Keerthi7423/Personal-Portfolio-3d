@@ -1,6 +1,7 @@
 const Profile = require('../models/Profile');
 const asyncHandler = require('../middleware/asyncHandler');
 const ErrorResponse = require('../utils/errorResponse');
+const { uploadToCloudinary, deleteFromCloudinary } = require('../utils/cloudinaryHelper');
 
 // @desc    Get portfolio profile (About / Hero data)
 // @route   GET /api/profile
@@ -29,14 +30,52 @@ const getProfile = asyncHandler(async (req, res, next) => {
     });
 });
 
-// @desc    Update or initialize profile
+// @desc    Update or initialize profile (supports photo & resume PDF upload)
 // @route   PUT /api/profile
 // @access  Admin (Private)
 const updateProfile = asyncHandler(async (req, res, next) => {
-    // Atomically find existing profile and update, or create if not found
+    const existingProfile = await Profile.findOne();
+    const updateData = { ...req.body };
+
+    // Parse JSON strings if sent via multipart/form-data
+    if (typeof updateData.socials === 'string') {
+        updateData.socials = JSON.parse(updateData.socials);
+    }
+    if (typeof updateData.stats === 'string') {
+        updateData.stats = JSON.parse(updateData.stats);
+    }
+
+    // Handle Profile Photo Upload
+    if (req.files && req.files.photo && req.files.photo[0]) {
+        if (existingProfile?.photoPublicId) {
+            await deleteFromCloudinary(existingProfile.photoPublicId, 'image');
+        }
+        const photoResult = await uploadToCloudinary(
+            req.files.photo[0].buffer,
+            'portfolio/profile',
+            'image'
+        );
+        updateData.photoUrl = photoResult.url;
+        updateData.photoPublicId = photoResult.publicId;
+    }
+
+    // Handle Resume PDF Upload
+    if (req.files && req.files.resume && req.files.resume[0]) {
+        if (existingProfile?.resumePublicId) {
+            await deleteFromCloudinary(existingProfile.resumePublicId, 'raw');
+        }
+        const resumeResult = await uploadToCloudinary(
+            req.files.resume[0].buffer,
+            'portfolio/resume',
+            'raw'
+        );
+        updateData.resumeUrl = resumeResult.url;
+        updateData.resumePublicId = resumeResult.publicId;
+    }
+
     const profile = await Profile.findOneAndUpdate(
         {},
-        req.body,
+        updateData,
         {
             new: true,
             upsert: true,
