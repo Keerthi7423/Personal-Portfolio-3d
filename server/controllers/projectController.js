@@ -2,6 +2,7 @@ const Project = require('../models/Project');
 const asyncHandler = require('../middleware/asyncHandler');
 const ErrorResponse = require('../utils/errorResponse');
 const slugify = require('slugify');
+const { uploadToCloudinary, deleteFromCloudinary } = require('../utils/cloudinaryHelper');
 
 // @desc    Get all projects (supports ?featured=true)
 // @route   GET /api/projects
@@ -43,7 +44,21 @@ const getProjectBySlug = asyncHandler(async (req, res, next) => {
 // @route   POST /api/projects
 // @access  Admin (Private)
 const createProject = asyncHandler(async (req, res, next) => {
-    const project = await Project.create(req.body);
+    let uploadedImages = [];
+
+    if (req.files && req.files.length > 0) {
+        const uploadPromises = req.files.map((file) =>
+            uploadToCloudinary(file.buffer, 'portfolio/projects', 'image')
+        );
+        uploadedImages = await Promise.all(uploadPromises);
+    }
+
+    const projectData = {
+        ...req.body,
+        images: uploadedImages.length > 0 ? uploadedImages : req.body.images || []
+    };
+
+    const project = await Project.create(projectData);
 
     res.status(201).json({
         success: true,
@@ -88,6 +103,13 @@ const deleteProject = asyncHandler(async (req, res, next) => {
     if (!project) {
         return next(
             new ErrorResponse(`Project not found with id: ${req.params.id}`, 404)
+        );
+    }
+
+    // Delete all associated images from Cloudinary
+    if (project.images && project.images.length > 0) {
+        await Promise.all(
+            project.images.map((img) => deleteFromCloudinary(img.publicId, 'image'))
         );
     }
 

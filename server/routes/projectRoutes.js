@@ -8,16 +8,17 @@ const {
     deleteProject
 } = require('../controllers/projectController');
 const { protect } = require('../middleware/auth');
+const upload = require('../middleware/upload');
 
 router.route('/')
-    .get(getProjects)               // Public
-    .post(protect, createProject);   // Protected!
+    .get(getProjects)
+    .post(protect, upload.array('images', 5), createProject);
 
 router.route('/:slug')
-    .get(getProjectBySlug);         // Public
+    .get(getProjectBySlug);
 
 router.route('/:id')
-    .put(protect, updateProject)     // Protected!
-    .delete(protect, deleteProject); // Protected!
+    .put(protect, upload.array('images', 5), updateProject)
+    .delete(protect, deleteProject);
 
 module.exports = router;
