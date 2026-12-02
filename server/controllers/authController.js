@@ -105,10 +105,36 @@ const logout = asyncHandler(async (req, res, next) => {
         data: {}
     });
 });
+// @desc    Update admin password
+// @route   PUT /api/auth/password
+// @access  Private
+const updatePassword = asyncHandler(async (req, res, next) => {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return next(
+            new ErrorResponse('Please provide both currentPassword and newPassword', 400)
+        );
+    }
+
+    const admin = await Admin.findById(req.admin.id).select('+password');
+
+    // Verify current password
+    const isMatch = await admin.matchPassword(currentPassword);
+    if (!isMatch) {
+        return next(new ErrorResponse('Current password is incorrect', 401));
+    }
+
+    admin.password = newPassword;
+    await admin.save(); // Triggers pre('save') bcrypt hashing
+
+    sendTokenResponse(admin, 200, res);
+});
 
 module.exports = {
     register,
     login,
     getMe,
-    logout
+    logout,
+    updatePassword
 };
