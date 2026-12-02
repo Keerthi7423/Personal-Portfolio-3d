@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  /* KKV Global Color Palette */
+  --color-bg-primary: #07090A;
+  --color-bg-secondary: #101619;
+  --color-bg-card: #151C20;
+  --color-steel: #2B3338;
+  --color-border: #4A5560;
+  --color-emerald: #2EFF8B;
+  --color-gold: #C9A227;
+  --color-silver: #BFC7CC;
+  --color-text-primary: #E6EAEA;
+  --color-text-secondary: #AAB4BA;
+
+  /* Legacy aliases preserved for compatibility */
+  --color-obsidian: #07090A;
+  --color-steel-light: #4A5560;
+  --color-emerald-glow: #2EFF8B;
+  --color-royal-gold: #C9A227;
+  --color-mist: #E6EAEA;
+
+  /* Typography */
+  --font-heading: "Cinzel", serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #07090A;
+    color: #E6EAEA;
+    font-family: "Inter", sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #07090A;
+    color: #E6EAEA;
+    font-family: "Inter", sans-serif;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: "Cinzel", serif;
+  }
+
+  /* Accessible keyboard focus indicator */
+  :focus-visible {
+    outline: 2px solid #2EFF8B;
+    outline-offset: 2px;
+  }
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
