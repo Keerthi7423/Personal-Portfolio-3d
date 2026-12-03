@@ -1,5 +1,15 @@
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Login from './admin/pages/Login';
+import AdminLayout from './admin/layout/AdminLayout';
+
+const PlaceholderPage = ({ title }) => (
+  <div className="bg-bg-card border border-border/60 rounded-xl p-6">
+    <h2 className="font-heading text-xl text-text-primary">{title}</h2>
+    <p className="text-sm text-text-secondary mt-2">
+      This section will be built next in Week 3.
+    </p>
+  </div>
+);
 
 function App() {
   return (
@@ -10,12 +20,12 @@ function App() {
           path="/"
           element={
             <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-              <h1 className="font-heading text-3xl text-emerald-glow">
-                EMPIRE OF KEERTHI
+              <h1 className="font-heading text-3xl text-emerald">
+                KKV PORTFOLIO
               </h1>
               <Link
                 to="/admin/login"
-                className="text-sm text-royal-gold underline"
+                className="text-sm text-gold underline"
               >
                 Go to Admin Login →
               </Link>
@@ -23,16 +33,20 @@ function App() {
           }
         />
 
-        {/* Admin Routes */}
+        {/* Admin Login (Outside Layout) */}
         <Route path="/admin/login" element={<Login />} />
-        <Route
-          path="/admin"
-          element={
-            <div className="min-h-screen flex items-center justify-center font-heading text-2xl text-mist">
-              Admin Dashboard (Coming on Day 16–17!)
-            </div>
-          }
-        />
+
+        {/* Admin Panel (Nested inside AdminLayout) */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<PlaceholderPage title="Dashboard Overview" />} />
+          <Route path="projects" element={<PlaceholderPage title="Projects Manager" />} />
+          <Route path="skills" element={<PlaceholderPage title="Skills Armory" />} />
+          <Route path="experience" element={<PlaceholderPage title="Experience Chronicles" />} />
+          <Route path="education" element={<PlaceholderPage title="Education" />} />
+          <Route path="profile" element={<PlaceholderPage title="Profile & Resume" />} />
+          <Route path="messages" element={<PlaceholderPage title="Messages Inbox" />} />
+          <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+        </Route>
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
