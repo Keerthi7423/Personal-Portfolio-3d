@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Login from './admin/pages/Login';
 import AdminLayout from './admin/layout/AdminLayout';
+import Dashboard from './admin/pages/Dashboard';
 
 const PlaceholderPage = ({ title }) => (
   <div className="bg-bg-card border border-border/60 rounded-xl p-6">
@@ -38,7 +39,7 @@ function App() {
 
         {/* Admin Panel (Nested inside AdminLayout) */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<PlaceholderPage title="Dashboard Overview" />} />
+          <Route index element={<Dashboard />} />          
           <Route path="projects" element={<PlaceholderPage title="Projects Manager" />} />
           <Route path="skills" element={<PlaceholderPage title="Skills Armory" />} />
           <Route path="experience" element={<PlaceholderPage title="Experience Chronicles" />} />
