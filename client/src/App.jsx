@@ -4,6 +4,10 @@ import AdminLayout from './admin/layout/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
 import ProjectForm from './admin/pages/ProjectForm';
 import Projects from './admin/pages/Projects';
+import Skills from './admin/pages/Skills';
+import Experience from './admin/pages/Experience';
+import Education from './admin/pages/Education';
+import Profile from './admin/pages/Profile';
 
 const PlaceholderPage = ({ title }) => (
   <div className="bg-bg-card border border-border/60 rounded-xl p-6">
@@ -45,10 +49,10 @@ function App() {
           <Route path="projects" element={<Projects />} />
           <Route path="projects/new" element={<ProjectForm />} />
           <Route path="projects/:id/edit" element={<ProjectForm />} />
-          <Route path="skills" element={<PlaceholderPage title="Skills Armory" />} />
-          <Route path="experience" element={<PlaceholderPage title="Experience Chronicles" />} />
-          <Route path="education" element={<PlaceholderPage title="Education" />} />
-          <Route path="profile" element={<PlaceholderPage title="Profile & Resume" />} />
+          <Route path="skills" element={<Skills />} />
+          <Route path="experience" element={<Experience />} />
+          <Route path="education" element={<Education />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="messages" element={<PlaceholderPage title="Messages Inbox" />} />
           <Route path="settings" element={<PlaceholderPage title="Settings" />} />
         </Route>
