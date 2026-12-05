@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Login from './admin/pages/Login';
 import AdminLayout from './admin/layout/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
+import ProjectForm from './admin/pages/ProjectForm';
 
 const PlaceholderPage = ({ title }) => (
   <div className="bg-bg-card border border-border/60 rounded-xl p-6">
@@ -39,8 +40,36 @@ function App() {
 
         {/* Admin Panel (Nested inside AdminLayout) */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />          
-          <Route path="projects" element={<PlaceholderPage title="Projects Manager" />} />
+          <Route index element={<Dashboard />} />
+          <Route
+            path="projects"
+            element={
+              <div className="bg-bg-card border border-border/60 rounded-xl p-6 space-y-4">
+                <h2 className="font-heading text-xl text-text-primary">
+                  Projects Manager
+                </h2>
+                <p className="text-sm text-text-secondary">
+                  The Projects table will be built on Day 19. Meanwhile, test your Day 18 ProjectForm:
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    to="/admin/projects/new"
+                    className="px-4 py-2 rounded-lg bg-emerald text-bg-primary text-sm font-semibold hover:bg-emerald/90 transition-colors"
+                  >
+                    + Add New Project
+                  </Link>
+                  <Link
+                    to="/admin/projects/123/edit"
+                    className="px-4 py-2 rounded-lg bg-bg-secondary border border-border/70 text-sm text-text-primary hover:border-emerald/50 transition-colors"
+                  >
+                    Test Edit Project
+                  </Link>
+                </div>
+              </div>
+            }
+          />
+          <Route path="projects/new" element={<ProjectForm />} />
+          <Route path="projects/:id/edit" element={<ProjectForm />} />
           <Route path="skills" element={<PlaceholderPage title="Skills Armory" />} />
           <Route path="experience" element={<PlaceholderPage title="Experience Chronicles" />} />
           <Route path="education" element={<PlaceholderPage title="Education" />} />
