@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import Login from './admin/pages/Login';
 import AdminLayout from './admin/layout/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
@@ -8,6 +9,8 @@ import Skills from './admin/pages/Skills';
 import Experience from './admin/pages/Experience';
 import Education from './admin/pages/Education';
 import Profile from './admin/pages/Profile';
+import Messages from './admin/pages/Messages';
+import Settings from './admin/pages/Settings';
 
 const PlaceholderPage = ({ title }) => (
   <div className="bg-bg-card border border-border/60 rounded-xl p-6">
@@ -21,6 +24,16 @@ const PlaceholderPage = ({ title }) => (
 function App() {
   return (
     <BrowserRouter>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#151C20',
+            color: '#E6EAEA',
+            border: '1px solid #4A5560',
+          },
+        }}
+      />
       <Routes>
         {/* Public Portfolio Placeholder */}
         <Route
@@ -53,8 +66,8 @@ function App() {
           <Route path="experience" element={<Experience />} />
           <Route path="education" element={<Education />} />
           <Route path="profile" element={<Profile />} />
-          <Route path="messages" element={<PlaceholderPage title="Messages Inbox" />} />
-          <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+          <Route path="messages" element={<Messages />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
 
         {/* Fallback */}
