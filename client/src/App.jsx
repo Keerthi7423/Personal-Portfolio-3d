@@ -11,6 +11,7 @@ import Education from './admin/pages/Education';
 import Profile from './admin/pages/Profile';
 import Messages from './admin/pages/Messages';
 import Settings from './admin/pages/Settings';
+import ProtectedRoute from './admin/components/ProtectedRoute';
 
 const PlaceholderPage = ({ title }) => (
   <div className="bg-bg-card border border-border/60 rounded-xl p-6">
@@ -56,18 +57,20 @@ function App() {
         {/* Admin Login (Outside Layout) */}
         <Route path="/admin/login" element={<Login />} />
 
-        {/* Admin Panel (Nested inside AdminLayout) */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/new" element={<ProjectForm />} />
-          <Route path="projects/:id/edit" element={<ProjectForm />} />
-          <Route path="skills" element={<Skills />} />
-          <Route path="experience" element={<Experience />} />
-          <Route path="education" element={<Education />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="messages" element={<Messages />} />
-          <Route path="settings" element={<Settings />} />
+        {/* Admin Panel (Protected & Nested inside AdminLayout) */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="projects" element={<Projects />} />
+            <Route path="projects/new" element={<ProjectForm />} />
+            <Route path="projects/:id/edit" element={<ProjectForm />} />
+            <Route path="skills" element={<Skills />} />
+            <Route path="experience" element={<Experience />} />
+            <Route path="education" element={<Education />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="messages" element={<Messages />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
         </Route>
 
         {/* Fallback */}
