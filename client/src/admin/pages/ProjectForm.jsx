@@ -1,11 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowLeft, Save } from 'lucide-react';
+import TagInput from '../components/TagInput';
+import ImageUploader from '../components/ImageUploader';
+import {
+  useProjects,
+  useCreateProject,
+  useUpdateProject,
+} from '../../api/hooks/useProjects';
 
-// Zod Validation Schema (Matches backend Project.js rules)
 const projectSchema = z.object({
   title: z
     .string()
@@ -18,7 +24,6 @@ const projectSchema = z.object({
     .min(1, 'Short description is required')
     .max(250, 'Short description cannot exceed 250 characters'),
   longDescription: z.string().optional().default(''),
-  techStackText: z.string().optional().default(''),
   liveUrl: z
     .string()
     .trim()
@@ -35,24 +40,17 @@ const projectSchema = z.object({
   order: z.coerce.number().int().min(0, 'Order must be 0 or greater').default(0),
 });
 
-// Dummy project for Edit mode preview (Replaced by API in Week 4)
-const dummyEditProject = {
-  title: 'KKV 3D Portfolio',
-  shortDescription:
-    'Dark royal industrial full-stack portfolio with interactive 3D hero and custom admin panel.',
-  longDescription:
-    'Built with React, Three.js, Express, and MongoDB Atlas with httpOnly JWT auth.',
-  techStackText: 'React, Three.js, Node.js, Express, MongoDB',
-  liveUrl: 'https://keerthi.dev',
-  githubUrl: 'https://github.com/Keerthi7423/Personal-Portfolio-3d',
-  featured: true,
-  order: 1,
-};
-
 const ProjectForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEditMode = Boolean(id);
+
+  const { data: projects = [] } = useProjects();
+  const createMutation = useCreateProject();
+  const updateMutation = useUpdateProject();
+
+  const [tags, setTags] = useState([]);
+  const [files, setFiles] = useState([]);
 
   const {
     register,
@@ -65,7 +63,6 @@ const ProjectForm = () => {
       title: '',
       shortDescription: '',
       longDescription: '',
-      techStackText: '',
       liveUrl: '',
       githubUrl: '',
       featured: false,
@@ -74,30 +71,54 @@ const ProjectForm = () => {
   });
 
   useEffect(() => {
-    if (isEditMode) {
-      reset(dummyEditProject);
+    if (isEditMode && projects.length > 0) {
+      const existing = projects.find((p) => p._id === id);
+      if (existing) {
+        reset({
+          title: existing.title || '',
+          shortDescription: existing.shortDescription || '',
+          longDescription: existing.longDescription || '',
+          liveUrl: existing.liveUrl || '',
+          githubUrl: existing.githubUrl || '',
+          featured: Boolean(existing.featured),
+          order: existing.order ?? 0,
+        });
+        setTags(existing.techStack || []);
+        setFiles(existing.images || []);
+      }
     }
-  }, [isEditMode, reset]);
+  }, [isEditMode, id, projects, reset]);
 
-  const onSubmit = (data) => {
-    const payload = {
-      ...data,
-      techStack: data.techStackText
-        ? data.techStackText.split(',').map((t) => t.trim()).filter(Boolean)
-        : [],
-    };
-    delete payload.techStackText;
+  const onSubmit = async (data) => {
+    const formData = new FormData();
+    formData.append('title', data.title);
+    formData.append('shortDescription', data.shortDescription);
+    formData.append('longDescription', data.longDescription || '');
+    formData.append('liveUrl', data.liveUrl || '');
+    formData.append('githubUrl', data.githubUrl || '');
+    formData.append('featured', data.featured);
+    formData.append('order', data.order);
+    tags.forEach((tag) => formData.append('techStack', tag));
+    files.forEach((file) => {
+      if (file instanceof File) formData.append('images', file);
+    });
 
-    console.log(isEditMode ? 'Updating Project:' : 'Creating Project:', payload);
+    if (isEditMode) {
+      await updateMutation.mutateAsync({ id, formData });
+    } else {
+      await createMutation.mutateAsync(formData);
+    }
     navigate('/admin/projects');
   };
+
+  const isBusy =
+    isSubmitting || createMutation.isPending || updateMutation.isPending;
 
   const inputBase =
     'w-full bg-bg-secondary border border-border/70 rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:border-emerald transition-colors';
 
   return (
     <div className="max-w-3xl space-y-6">
-      {/* Header */}
       <div>
         <Link
           to="/admin/projects"
@@ -111,12 +132,10 @@ const ProjectForm = () => {
         </h2>
       </div>
 
-      {/* Form Card */}
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="bg-bg-card border border-border/60 rounded-xl p-6 space-y-5"
       >
-        {/* Title */}
         <div>
           <label
             htmlFor="title"
@@ -136,7 +155,6 @@ const ProjectForm = () => {
           )}
         </div>
 
-        {/* Short Description */}
         <div>
           <label
             htmlFor="shortDescription"
@@ -158,7 +176,6 @@ const ProjectForm = () => {
           )}
         </div>
 
-        {/* Long Description */}
         <div>
           <label
             htmlFor="longDescription"
@@ -175,24 +192,24 @@ const ProjectForm = () => {
           />
         </div>
 
-        {/* Tech Stack (Upgraded to TagInput on Day 19) */}
         <div>
-          <label
-            htmlFor="techStackText"
-            className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-2"
-          >
-            Tech Stack (Comma-separated)
+          <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-2">
+            Tech Stack
           </label>
-          <input
-            id="techStackText"
-            type="text"
-            placeholder="React, Three.js, Node.js, MongoDB"
-            {...register('techStackText')}
-            className={inputBase}
+          <TagInput
+            value={tags}
+            onChange={setTags}
+            placeholder="Type tech (e.g. React) and press Enter..."
           />
         </div>
 
-        {/* URLs */}
+        <div>
+          <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary mb-2">
+            Project Screenshots (Up to 5)
+          </label>
+          <ImageUploader files={files} onChange={setFiles} maxFiles={5} />
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label
@@ -235,7 +252,6 @@ const ProjectForm = () => {
           </div>
         </div>
 
-        {/* Featured & Order */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/40">
           <div className="flex items-center gap-3">
             <input
@@ -269,7 +285,6 @@ const ProjectForm = () => {
           </div>
         </div>
 
-        {/* Actions */}
         <div className="pt-4 flex items-center justify-end gap-3">
           <Link
             to="/admin/projects"
@@ -279,11 +294,15 @@ const ProjectForm = () => {
           </Link>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald text-bg-primary text-sm font-semibold hover:bg-emerald/90 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-4 h-4" aria-hidden="true" />
-            {isEditMode ? 'Update Project' : 'Create Project'}
+            {isBusy
+              ? 'Saving...'
+              : isEditMode
+              ? 'Update Project'
+              : 'Create Project'}
           </button>
         </div>
       </form>
