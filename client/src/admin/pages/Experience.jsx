@@ -2,21 +2,16 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import DataTable from '../components/DataTable';
 import TagInput from '../components/TagInput';
-
-const initialExperience = [
-  {
-    _id: '1',
-    company: 'Tech Solutions Inc.',
-    role: 'Full-Stack MERN Intern',
-    startDate: 'Jan 2025',
-    endDate: 'Present',
-    current: true,
-    techUsed: ['React', 'Node.js', 'MongoDB'],
-  },
-];
+import {
+  useExperience,
+  useCreateExperience,
+  useDeleteExperience,
+} from '../../api/hooks/useExperience';
 
 const Experience = () => {
-  const [items, setItems] = useState(initialExperience);
+  const { data: items = [], isLoading } = useExperience();
+  const createMutation = useCreateExperience();
+  const deleteMutation = useDeleteExperience();
   const [form, setForm] = useState({
     company: '',
     role: '',
@@ -29,11 +24,13 @@ const Experience = () => {
   const handleAdd = (e) => {
     e.preventDefault();
     if (!form.company.trim() || !form.role.trim()) return;
-    setItems((prev) => [
-      ...prev,
-      { ...form, _id: Date.now().toString(), endDate: form.current ? 'Present' : form.endDate },
-    ]);
-    setForm({ company: '', role: '', startDate: '', endDate: '', current: false, techUsed: [] });
+    createMutation.mutate(
+      { ...form, endDate: form.current ? 'Present' : form.endDate },
+      {
+        onSuccess: () =>
+          setForm({ company: '', role: '', startDate: '', endDate: '', current: false, techUsed: [] }),
+      }
+    );
   };
 
   const columns = [
@@ -71,7 +68,7 @@ const Experience = () => {
       render: (row) => (
         <button
           type="button"
-          onClick={() => setItems((prev) => prev.filter((i) => i._id !== row._id))}
+          onClick={() => deleteMutation.mutate(row._id)}
           aria-label={`Delete ${row.role}`}
           className="p-2 rounded-lg bg-bg-secondary border border-border/60 text-text-secondary hover:text-red-400 cursor-pointer"
         >
@@ -154,7 +151,11 @@ const Experience = () => {
         </button>
       </form>
 
-      <DataTable columns={columns} data={items} emptyMessage="No experience entries yet." />
+      {isLoading ? (
+        <div className="text-sm text-text-secondary">Loading experience...</div>
+      ) : (
+        <DataTable columns={columns} data={items} emptyMessage="No experience entries yet." />
+      )}
     </div>
   );
 };
