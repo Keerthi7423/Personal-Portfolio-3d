@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import DataTable from '../components/DataTable';
-
-const initialEducation = [
-  {
-    _id: '1',
-    institution: 'Visvesvaraya Technological University',
-    degree: 'B.E. Computer Science & Engineering',
-    startYear: '2021',
-    endYear: '2025',
-    grade: '8.7 CGPA',
-  },
-];
+import {
+  useEducation,
+  useCreateEducation,
+  useDeleteEducation,
+} from '../../api/hooks/useEducation';
 
 const Education = () => {
-  const [items, setItems] = useState(initialEducation);
+  const { data: items = [], isLoading } = useEducation();
+  const createMutation = useCreateEducation();
+  const deleteMutation = useDeleteEducation();
   const [form, setForm] = useState({
     institution: '',
     degree: '',
@@ -26,8 +22,10 @@ const Education = () => {
   const handleAdd = (e) => {
     e.preventDefault();
     if (!form.institution.trim() || !form.degree.trim()) return;
-    setItems((prev) => [...prev, { ...form, _id: Date.now().toString() }]);
-    setForm({ institution: '', degree: '', startYear: '', endYear: '', grade: '' });
+    createMutation.mutate(form, {
+      onSuccess: () =>
+        setForm({ institution: '', degree: '', startYear: '', endYear: '', grade: '' }),
+    });
   };
 
   const columns = [
@@ -54,7 +52,7 @@ const Education = () => {
       render: (row) => (
         <button
           type="button"
-          onClick={() => setItems((prev) => prev.filter((i) => i._id !== row._id))}
+          onClick={() => deleteMutation.mutate(row._id)}
           aria-label={`Delete ${row.degree}`}
           className="p-2 rounded-lg bg-bg-secondary border border-border/60 text-text-secondary hover:text-red-400 cursor-pointer"
         >
@@ -122,7 +120,11 @@ const Education = () => {
         </button>
       </form>
 
-      <DataTable columns={columns} data={items} emptyMessage="No education entries yet." />
+      {isLoading ? (
+        <div className="text-sm text-text-secondary">Loading education...</div>
+      ) : (
+        <DataTable columns={columns} data={items} emptyMessage="No education entries yet." />
+      )}
     </div>
   );
 };

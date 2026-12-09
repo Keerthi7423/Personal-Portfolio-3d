@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import DataTable from '../components/DataTable';
-
-const initialSkills = [
-  { _id: '1', name: 'React', category: 'Frontend', level: 90, order: 1 },
-  { _id: '2', name: 'Three.js', category: 'Frontend', level: 75, order: 2 },
-  { _id: '3', name: 'Node.js', category: 'Backend', level: 88, order: 1 },
-  { _id: '4', name: 'MongoDB', category: 'Database', level: 85, order: 1 },
-];
+import { useSkills, useCreateSkill, useDeleteSkill } from '../../api/hooks/useSkills';
 
 const categories = ['All', 'Frontend', 'Backend', 'Database', 'Tools'];
 
 const Skills = () => {
-  const [skills, setSkills] = useState(initialSkills);
+  const { data: skills = [], isLoading } = useSkills();
+  const createMutation = useCreateSkill();
+  const deleteMutation = useDeleteSkill();
   const [filter, setFilter] = useState('All');
   const [form, setForm] = useState({ name: '', category: 'Frontend', level: 80, order: 0 });
 
@@ -22,15 +18,14 @@ const Skills = () => {
   const handleAdd = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    setSkills((prev) => [
-      ...prev,
-      { ...form, _id: Date.now().toString(), level: Number(form.level), order: Number(form.order) },
-    ]);
-    setForm({ name: '', category: 'Frontend', level: 80, order: 0 });
+    createMutation.mutate(
+      { ...form, level: Number(form.level), order: Number(form.order) },
+      { onSuccess: () => setForm({ name: '', category: 'Frontend', level: 80, order: 0 }) }
+    );
   };
 
   const handleDelete = (id) => {
-    setSkills((prev) => prev.filter((s) => s._id !== id));
+    deleteMutation.mutate(id);
   };
 
   const columns = [
@@ -173,7 +168,11 @@ const Skills = () => {
         ))}
       </div>
 
-      <DataTable columns={columns} data={filteredSkills} emptyMessage="No skills in this category." />
+      {isLoading ? (
+        <div className="text-sm text-text-secondary">Loading skills...</div>
+      ) : (
+        <DataTable columns={columns} data={filteredSkills} emptyMessage="No skills in this category." />
+      )}
     </div>
   );
 };
