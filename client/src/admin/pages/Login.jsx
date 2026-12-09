@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
+import useAuthStore from '../../store/authStore';
 
 const Login = () => {
   const navigate = useNavigate();
+  const login = useAuthStore((state) => state.login);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -20,12 +23,15 @@ const Login = () => {
     }
 
     setIsLoading(true);
-
-    // Dummy login simulation (Connected to real API in Week 4!)
-    setTimeout(() => {
+    try {
+      await login(email, password);
+      toast.success('Welcome back, Keerthi!');
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      setError(err.message || 'Invalid credentials');
+    } finally {
       setIsLoading(false);
-      navigate('/admin');
-    }, 600);
+    }
   };
 
   return (

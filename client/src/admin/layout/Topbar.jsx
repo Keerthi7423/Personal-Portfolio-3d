@@ -1,5 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, ExternalLink, LogOut } from 'lucide-react';
+import toast from 'react-hot-toast';
+import useAuthStore from '../../store/authStore';
 
 const pageTitles = {
   '/admin': 'Dashboard',
@@ -15,12 +17,14 @@ const pageTitles = {
 const Topbar = ({ onMenuClick }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
 
   const currentTitle = pageTitles[location.pathname] || 'Admin Command';
 
-  const handleLogout = () => {
-    // Will call POST /api/auth/logout in Week 4
-    navigate('/admin/login');
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Logged out');
+    navigate('/admin/login', { replace: true });
   };
 
   return (
