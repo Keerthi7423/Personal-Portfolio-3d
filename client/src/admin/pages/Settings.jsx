@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Lock, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import axiosClient from '../../api/axiosClient';
+import useAuthStore from '../../store/authStore';
 
 const Settings = () => {
   const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.currentPassword || !form.newPassword) {
       toast.error('Please fill in all password fields.');
@@ -17,8 +21,26 @@ const Settings = () => {
       toast.error('New passwords do not match.');
       return;
     }
-    toast.success('Password updated! (Will connect to PUT /api/auth/password in Week 4)');
-    setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+
+    setIsSubmitting(true);
+    try {
+      await axiosClient.put('/auth/password', {
+        currentPassword: form.currentPassword,
+        newPassword: form.newPassword,
+      });
+      toast.success('Password updated successfully!');
+      setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Logged out');
+    navigate('/admin/login', { replace: true });
   };
 
   const inputClass =
@@ -72,10 +94,11 @@ const Settings = () => {
 
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald text-bg-primary text-sm font-semibold hover:bg-emerald/90 cursor-pointer"
+          disabled={isSubmitting}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald text-bg-primary text-sm font-semibold hover:bg-emerald/90 disabled:opacity-50 cursor-pointer"
         >
           <Lock className="w-4 h-4" />
-          Update Password
+          {isSubmitting ? 'Updating...' : 'Update Password'}
         </button>
       </form>
 
@@ -86,7 +109,7 @@ const Settings = () => {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/admin/login')}
+          onClick={handleLogout}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/40 text-red-400 text-sm font-medium hover:bg-red-500/20 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
