@@ -9,74 +9,61 @@ import {
   Clock,
 } from 'lucide-react';
 import StatCard from '../components/StatCard';
-
-// Dummy data (Will be replaced with live API data in Week 4)
-const dummyStats = [
-  {
-    title: 'Total Projects',
-    value: 8,
-    subtitle: '4 featured on Home',
-    icon: FolderKanban,
-    accent: 'emerald',
-    to: '/admin/projects',
-  },
-  {
-    title: 'Skills in Armory',
-    value: 16,
-    subtitle: 'Across 4 categories',
-    icon: Wrench,
-    accent: 'silver',
-    to: '/admin/skills',
-  },
-  {
-    title: 'Unread Messages',
-    value: 3,
-    subtitle: '12 total inquiries',
-    icon: Mail,
-    accent: 'gold',
-    to: '/admin/messages',
-  },
-  {
-    title: 'Chronicles',
-    value: 5,
-    subtitle: '3 work • 2 education',
-    icon: Briefcase,
-    accent: 'silver',
-    to: '/admin/experience',
-  },
-];
-
-const dummyRecentMessages = [
-  {
-    id: '1',
-    name: 'Sarah Connor',
-    email: 'sarah@techcorp.com',
-    subject: 'Full-Stack MERN Opportunity',
-    read: false,
-    time: '2 hours ago',
-  },
-  {
-    id: '2',
-    name: 'Arjun Mehta',
-    email: 'arjun@studio3d.io',
-    subject: 'Freelance Three.js Collaboration',
-    read: false,
-    time: 'Yesterday',
-  },
-  {
-    id: '3',
-    name: 'Priya Nair',
-    email: 'priya@recruiter.in',
-    subject: 'Interview Schedule — Backend Role',
-    read: true,
-    time: '3 days ago',
-  },
-];
+import { useProjects } from '../../api/hooks/useProjects';
+import { useSkills } from '../../api/hooks/useSkills';
+import { useExperience } from '../../api/hooks/useExperience';
+import { useEducation } from '../../api/hooks/useEducation';
+import { useMessages } from '../../api/hooks/useMessages';
 
 const Dashboard = () => {
+  const { data: projects = [] } = useProjects();
+  const { data: skills = [] } = useSkills();
+  const { data: experiences = [] } = useExperience();
+  const { data: educations = [] } = useEducation();
+  const { data: msgRes, isLoading: loadingMsgs } = useMessages({ limit: 5 });
+
+  const recentMessages = msgRes?.data || [];
+  const unreadCount = msgRes?.unreadCount ?? 0;
+  const totalMessages = msgRes?.total ?? 0;
+  const featuredCount = projects.filter((p) => p.featured).length;
+
+  const stats = [
+    {
+      title: 'Total Projects',
+      value: projects.length,
+      subtitle: `${featuredCount} featured on Home`,
+      icon: FolderKanban,
+      accent: 'emerald',
+      to: '/admin/projects',
+    },
+    {
+      title: 'Skills in Armory',
+      value: skills.length,
+      subtitle: 'Across 4 categories',
+      icon: Wrench,
+      accent: 'silver',
+      to: '/admin/skills',
+    },
+    {
+      title: 'Unread Messages',
+      value: unreadCount,
+      subtitle: `${totalMessages} total inquiries`,
+      icon: Mail,
+      accent: 'gold',
+      to: '/admin/messages',
+    },
+    {
+      title: 'Chronicles',
+      value: experiences.length + educations.length,
+      subtitle: `${experiences.length} work • ${educations.length} education`,
+      icon: Briefcase,
+      accent: 'silver',
+      to: '/admin/experience',
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      {/* Welcome Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-bold text-text-primary">
@@ -87,10 +74,9 @@ const Dashboard = () => {
           </p>
         </div>
 
-        {/* Quick Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            to="/admin/projects"
+            to="/admin/projects/new"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald text-bg-primary text-sm font-semibold hover:bg-emerald/90 transition-colors"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -106,16 +92,14 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* KPI Stat Cards Grid */}
       <section aria-label="Portfolio Statistics">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {dummyStats.map((stat) => (
+          {stats.map((stat) => (
             <StatCard key={stat.title} {...stat} />
           ))}
         </div>
       </section>
 
-      {/* Recent Messages Preview */}
       <section className="bg-bg-card border border-border/60 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-border/50 flex items-center justify-between">
           <div>
@@ -134,40 +118,46 @@ const Dashboard = () => {
           </Link>
         </div>
 
-        <div className="divide-y divide-border/40">
-          {dummyRecentMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-bg-secondary/50 transition-colors"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm font-semibold text-text-primary truncate">
-                    {msg.name}
-                  </span>
-                  {!msg.read && (
-                    <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-gold/15 text-gold border border-gold/40">
-                      Unread
+        {loadingMsgs ? (
+          <div className="p-6 text-sm text-text-secondary">Loading recent messages...</div>
+        ) : recentMessages.length === 0 ? (
+          <div className="p-6 text-sm text-text-secondary">No messages yet.</div>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {recentMessages.map((msg) => (
+              <div
+                key={msg._id}
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-bg-secondary/50 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-sm font-semibold text-text-primary truncate">
+                      {msg.name}
                     </span>
-                  )}
+                    {!msg.read && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-gold/15 text-gold border border-gold/40">
+                        Unread
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-text-secondary truncate mt-0.5">
+                    {msg.subject}
+                  </p>
                 </div>
-                <p className="text-sm text-text-secondary truncate mt-0.5">
-                  {msg.subject}
-                </p>
-              </div>
 
-              <div className="flex items-center gap-3 text-xs text-text-secondary shrink-0">
-                <span className="hidden md:inline text-text-secondary/70">
-                  {msg.email}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  {msg.time}
-                </span>
+                <div className="flex items-center gap-3 text-xs text-text-secondary shrink-0">
+                  <span className="hidden md:inline text-text-secondary/70">
+                    {msg.email}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    {new Date(msg.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
