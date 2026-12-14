@@ -22,6 +22,7 @@ const messageRoutes = require('./routes/messageRoutes');
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1); // Required for rate-limit & secure cookies behind Render/Railway proxy
 const PORT = process.env.PORT || 5000;
 
 // 1. Security Headers (Helmet)

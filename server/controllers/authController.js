@@ -5,12 +5,13 @@ const ErrorResponse = require('../utils/errorResponse');
 // Helper: Generate token, create httpOnly cookie, and send response
 const sendTokenResponse = (admin, statusCode, res) => {
     const token = admin.getSignedJwtToken();
+    const isProd = process.env.NODE_ENV === 'production';
 
     const options = {
         expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict'
+        secure: isProd,
+        sameSite: isProd ? 'none' : 'strict'
     };
 
     res.status(statusCode)
@@ -94,9 +95,13 @@ const getMe = asyncHandler(async (req, res, next) => {
 // @route   POST /api/auth/logout
 // @access  Private
 const logout = asyncHandler(async (req, res, next) => {
+    const isProd = process.env.NODE_ENV === 'production';
+
     res.cookie('token', 'none', {
         expires: new Date(Date.now() + 10 * 1000), // Expire in 10s
-        httpOnly: true
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? 'none' : 'strict'
     });
 
     res.status(200).json({
