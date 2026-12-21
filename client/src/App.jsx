@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import IntroScreen from './portfolio/components/IntroScreen';
+import Footer from './portfolio/components/Footer';
+import Hero from './portfolio/sections/Hero';
 import Login from './admin/pages/Login';
 import AdminLayout from './admin/layout/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
@@ -42,7 +44,7 @@ function App() {
         }}
       />
       <Routes>
-        {/* Public Portfolio Placeholder */}
+        {/* Public Portfolio */}
         <Route
           path="/"
           element={
@@ -50,28 +52,16 @@ function App() {
               {showIntro && (
                 <IntroScreen onComplete={() => setShowIntro(false)} />
               )}
-              <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-                <h1 className="font-heading text-3xl text-emerald">
-                  KKV PORTFOLIO
-                </h1>
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => {
+              <div className="min-h-screen flex flex-col bg-bg-primary text-text-primary">
+                <main className="flex-1">
+                  <Hero
+                    onReplayIntro={() => {
                       sessionStorage.removeItem('kkv_intro_played');
                       setShowIntro(true);
                     }}
-                    className="px-3.5 py-1.5 rounded-lg bg-bg-card border border-border/70 text-xs text-text-secondary hover:text-emerald cursor-pointer"
-                  >
-                    Replay Intro
-                  </button>
-                  <Link
-                    to="/admin/login"
-                    className="text-sm text-gold underline"
-                  >
-                    Go to Admin Login →
-                  </Link>
-                </div>
+                  />
+                </main>
+                <Footer />
               </div>
             </>
           }
