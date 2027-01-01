@@ -1,156 +1,239 @@
-import { useEffect, useState } from 'react';
-import { User, Layers, Briefcase, Code2, Mail, ArrowRight, Download, RotateCcw, ChevronDown } from 'lucide-react';
-import Hero3D from '../three/Hero3D';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Download, Menu, RotateCcw, GraduationCap, Layers, Code2 } from 'lucide-react';
+import WorkstationCanvas from '../three/WorkstationCanvas';
+import Desk from '../three/Desk';
+import Chair from '../three/Chair';
+import Monitors from '../three/Monitors';
+import Accessories from '../three/Accessories';
+import GoldMarkers from '../three/GoldMarkers';
 import { useProfile } from '../../api/hooks/useProfile';
+import { useProjects } from '../../api/hooks/useProjects';
 
-// Put these three files in public/home/
-const BG = '/home/throne-bg.webp'; // throne room only, no character
-const FACE = '/home/portrait.png'; // your photo, transparent background
-const MASK = '/home/mask.png';     // your ORIGINAL mask, same canvas size and alignment as FACE
+const techBadges = ['React', 'Next.js', 'JavaScript', 'Flutter', 'Node.js', 'MongoDB', 'AWS', 'Docker'];
 
-// x / y are % positions taken from your mockup
-const links = [
-  { label: 'ABOUT', sub: 'The Ruler', href: '#about', icon: User, x: 35, y: 17 },
-  { label: 'SKILLS', sub: 'The Armory', href: '#skills', icon: Layers, x: 26, y: 30 },
-  { label: 'EXPERIENCE', sub: 'The Chronicles', href: '#experience', icon: Briefcase, x: 23, y: 48 },
-  { label: 'PROJECTS', sub: 'The Conquests', href: '#projects', icon: Code2, x: 65, y: 17 },
-  { label: 'CONTACT', sub: 'Summon Me', href: '#contact', icon: Mail, x: 74, y: 30 },
-];
+const AUDIO_SRC = '/audio/(24 Bit)ACDC-Back In Black-06-Back In Black.mp3';
 
-const clip = { split: 'inset(0 50% 0 0)', mask: 'inset(0 0 0 0)', face: 'inset(0 100% 0 0)' };
-
-const Hero = ({ onReplayIntro, start = true }) => {
+const Hero = ({ onReplayIntro }) => {
   const { data: profile } = useProfile();
-  const [mode, setMode] = useState('split');
-  const [touched, setTouched] = useState(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const { data: projects = [] } = useProjects();
+  const featured = projects.find((p) => p.featured) || projects[0];
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
 
-  // Reveal your face 10s after the intro, unless the visitor already chose
+  // Attempt immediate autoplay on load/refresh, with first-interaction fallback for browser policy
   useEffect(() => {
-    if (!start || touched) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setTimeout(() => setMode('face'), 10000);
-    return () => clearTimeout(timer);
-  }, [start, touched]);
+    const audio = audioRef.current;
+    if (!audio) return;
 
-  const handleMouseMove = (e) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setTilt({
-      x: (e.clientX / window.innerWidth - 0.5) * 12,
-      y: (e.clientY / window.innerHeight - 0.5) * 8,
-    });
+    const tryPlay = () => {
+      audio
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          window.removeEventListener('pointerdown', tryPlay);
+          window.removeEventListener('keydown', tryPlay);
+        })
+        .catch(() => {
+          // Browser blocked unmuted autoplay until first user gesture
+        });
+    };
+
+    tryPlay();
+    window.addEventListener('pointerdown', tryPlay);
+    window.addEventListener('keydown', tryPlay);
+    return () => {
+      window.removeEventListener('pointerdown', tryPlay);
+      window.removeEventListener('keydown', tryPlay);
+    };
+  }, []);
+
+  const toggleMusic = () => {
+    if (!audioRef.current) return;
+    if (audioRef.current.paused) {
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+    } else {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
   };
 
-  const choose = (value) => {
-    setTouched(true);
-    setMode(value);
+  const handleMarkerSelect = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   return (
     <section
       id="home"
-      onMouseMove={handleMouseMove}
-      className="relative min-h-screen overflow-hidden bg-bg-primary"
+      className="relative min-h-screen w-full overflow-hidden bg-[#070304] text-text-primary flex flex-col justify-between"
     >
-      <img src={BG} alt="" className="absolute inset-0 w-full h-full object-cover" />
-      <div className="absolute inset-0 opacity-50 pointer-events-none">
-        <Hero3D />
+      <audio ref={audioRef} src={AUDIO_SRC} loop preload="auto" />
+
+      {/* 3D Workstation Canvas */}
+      <div className="absolute inset-0 z-0">
+        <WorkstationCanvas>
+          <Desk />
+          <Chair />
+          <Monitors isPlaying={isPlaying} onToggleMusic={toggleMusic} />
+          <Accessories />
+          <GoldMarkers onSelect={handleMarkerSelect} />
+        </WorkstationCanvas>
       </div>
 
-      {/* Top bar */}
-      <header className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-6 py-4 bg-gradient-to-b from-black/80 to-transparent">
-        <img src="/logo.png" alt="KKV" className="h-12 w-auto" />
-        <nav className="hidden lg:flex gap-10 text-sm text-text-primary">
-          {['home', 'about', 'skills', 'projects', 'experience', 'contact'].map((id) => (
-            <a key={id} href={`#${id}`} className="capitalize hover:text-emerald transition-colors">
-              {id}
-            </a>
-          ))}
-        </nav>
-        <div className="flex gap-2">
+      {/* Top Navigation */}
+      <header className="relative z-20 px-6 lg:px-10 pt-5 flex items-center justify-between pointer-events-none">
+        <div className="flex items-center gap-2.5 pointer-events-auto">
+          <img src="/logo.png" alt="KKV Logo" className="h-9 w-auto object-contain" />
+          <span className="font-heading text-base font-bold tracking-widest text-text-primary">
+            KKV
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5 pointer-events-auto">
           {onReplayIntro && (
-            <button type="button" onClick={onReplayIntro} title="Replay Intro" className="p-2 rounded-lg border border-border/60 text-text-secondary hover:text-gold cursor-pointer">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              title="Replay Intro"
+              className="p-2 rounded-lg bg-bg-card/80 border border-border/60 text-text-secondary hover:text-gold hover:border-gold/50 transition-colors cursor-pointer backdrop-blur-sm"
+            >
               <RotateCcw className="w-4 h-4" />
             </button>
           )}
+          <a
+            href="#projects"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-bg-card/80 border border-border/70 text-xs font-medium text-text-primary hover:border-gold/60 transition-colors backdrop-blur-sm"
+          >
+            <Menu className="w-3.5 h-3.5 text-gold" />
+            Menu
+          </a>
           {profile?.resumeUrl && (
-            <a href={profile.resumeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-1.5 border border-emerald/60 text-sm text-emerald hover:bg-emerald/10">
-              Resume <Download className="w-4 h-4" />
+            <a
+              href={profile.resumeUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-bg-card/80 border border-gold/60 text-xs font-medium text-gold hover:bg-gold/10 transition-colors backdrop-blur-sm"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Resume
             </a>
           )}
         </div>
       </header>
 
-      {/* Glowing ring */}
-      <div className="hidden md:block absolute left-1/2 top-[14%] -translate-x-1/2 w-[55vw] aspect-square rounded-full border-2 border-emerald/60 shadow-[0_0_40px_rgba(46,255,139,0.45)]" />
+      {/* Main Overlay: Left Info Panel + Right Glass Panels */}
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 pointer-events-none">
+        {/* Left Information Panel */}
+        <div className="max-w-md space-y-4 pointer-events-auto">
+          <p className="text-xs font-mono tracking-[0.25em] text-gold uppercase">
+            &gt; PORTFOLIO.EXE
+          </p>
 
-      {/* Character: face underneath, mask on top */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-[88%] flex justify-center transition-transform duration-200 ease-out"
-        style={{ transform: `translate(${tilt.x}px, ${tilt.y}px)` }}
-      >
-        <div className="relative h-full">
-          <img src={FACE} alt={profile?.name || 'Keerthi Kumar V'} className="h-full w-auto max-w-none" />
-          <img
-            src={MASK}
-            alt=""
-            className="absolute inset-0 h-full w-full transition-[clip-path] duration-1000 ease-in-out"
-            style={{ clipPath: clip[mode] }}
-          />
+          <h1 className="font-heading text-4xl sm:text-5xl font-bold tracking-wider text-text-primary leading-tight">
+            {profile?.name || 'KEERTHI KUMAR V'}
+          </h1>
+
+          <p className="text-sm font-semibold tracking-[0.22em] uppercase text-gold border-b border-gold/40 pb-3 inline-block">
+            {profile?.title || 'FRONTEND DEVELOPER'}
+          </p>
+
+          <p className="text-sm text-text-secondary leading-relaxed">
+            {profile?.tagline ||
+              'Building modern, scalable and immersive web & mobile experiences with code, design and a lot of curiosity.'}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href="#projects"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#B80F17] text-white text-xs font-semibold tracking-wider uppercase hover:bg-[#D4121A] transition-colors shadow-lg"
+            >
+              View Projects
+              <ArrowRight className="w-4 h-4" />
+            </a>
+
+            <a
+              href={profile?.resumeUrl || '#contact'}
+              target={profile?.resumeUrl ? '_blank' : undefined}
+              rel={profile?.resumeUrl ? 'noreferrer' : undefined}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-bg-card/85 border border-gold/50 text-xs font-semibold tracking-wider uppercase text-text-primary hover:border-gold transition-colors backdrop-blur-sm"
+            >
+              <Download className="w-4 h-4 text-gold" />
+              Download Resume
+            </a>
+          </div>
+        </div>
+
+        {/* Right-Side Glass Panels */}
+        <div className="w-full max-w-xs space-y-3.5 pointer-events-auto hidden md:block">
+          {/* Currently Learning */}
+          <div className="bg-bg-card/75 backdrop-blur-md border border-gold/35 rounded-xl p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold">
+              <GraduationCap className="w-4 h-4" />
+              Currently Learning
+            </div>
+            <p className="text-xs text-text-primary">
+              System Design & Scalable Architecture
+            </p>
+            <div className="flex items-center gap-2.5">
+              <div className="flex-1 h-2 rounded-full bg-bg-primary overflow-hidden border border-border/40">
+                <div className="h-full w-[68%] bg-gradient-to-r from-[#D4121A] to-[#FF4D58] rounded-full" />
+              </div>
+              <span className="text-[11px] font-mono text-text-secondary">68%</span>
+            </div>
+          </div>
+
+          {/* Tech Stack */}
+          <div className="bg-bg-card/75 backdrop-blur-md border border-gold/35 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold">
+              <Layers className="w-4 h-4" />
+              Tech Stack
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              {techBadges.map((tech) => (
+                <div
+                  key={tech}
+                  className="py-2 px-1 rounded-lg bg-bg-primary/80 border border-border/50 text-[10px] font-medium text-text-secondary text-center truncate"
+                >
+                  {tech}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Featured Project */}
+          <div className="bg-bg-card/75 backdrop-blur-md border border-gold/35 rounded-xl p-4 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold">
+              <Code2 className="w-4 h-4" />
+              Featured Project
+            </div>
+            <p className="text-sm font-semibold text-text-primary">
+              {featured?.title || 'Sports Dashboard'}
+            </p>
+            <p className="text-xs text-text-secondary line-clamp-2">
+              {featured?.shortDescription ||
+                'A 3D interactive UI with real-time data.'}
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {(featured?.techStack || ['React', 'Three.js', 'Tailwind']).slice(0, 3).map((t) => (
+                <span
+                  key={t}
+                  className="px-2 py-0.5 text-[10px] rounded bg-bg-primary/80 border border-border/50 text-text-secondary"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Orbit links (desktop) */}
-      {links.map(({ label, sub, href, icon: Icon, x, y }) => (
-        <a
-          key={label}
-          href={href}
-          style={{ left: `${x}%`, top: `${y}%` }}
-          className="hidden md:flex absolute z-20 -translate-x-1/2 -translate-y-1/2 w-28 h-28 flex-col items-center justify-center rounded-full bg-black/70 border border-emerald/50 hover:border-emerald hover:shadow-[0_0_25px_rgba(46,255,139,0.6)] transition-all"
-        >
-          <Icon className="w-5 h-5 text-gold mb-1" />
-          <span className="text-xs font-bold text-text-primary">{label}</span>
-          <span className="text-[9px] uppercase text-gold">{sub}</span>
-        </a>
-      ))}
-
-      {/* Name and buttons */}
-      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center text-center gap-2 px-4 pt-24 pb-6 bg-gradient-to-t from-black via-black/70 to-transparent">
-        <h1 className="font-heading text-4xl sm:text-6xl font-bold tracking-wider uppercase text-text-primary">
-          {profile?.name || 'Keerthi Kumar V'}
-        </h1>
-        <p className="text-sm sm:text-lg tracking-[0.3em] uppercase text-gold">The Architect of the Empire</p>
-        <p className="text-xs sm:text-sm tracking-[0.28em] uppercase text-text-primary">
-          {profile?.title || 'Full-Stack MERN Developer'}
+      {/* Bottom Hint */}
+      <div className="relative z-10 pb-4 text-center pointer-events-none">
+        <p className="text-xs tracking-[0.25em] text-text-secondary/70 uppercase">
+          — Click a glowing part to explore —
         </p>
-
-        <a href="#projects" className="mt-2 inline-flex items-center gap-2 px-10 py-3 border border-emerald text-sm font-semibold tracking-widest uppercase text-gold shadow-[0_0_20px_rgba(46,255,139,0.4)] hover:bg-emerald/10">
-          Enter The Empire <ArrowRight className="w-4 h-4" />
-        </a>
-
-        <div className="flex gap-2 mt-1">
-          {[['split', 'Split'], ['mask', 'Mask'], ['face', 'My Face']].map(([value, text]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => choose(value)}
-              aria-pressed={mode === value}
-              className={`px-3 py-1 rounded-full text-xs border cursor-pointer ${mode === value ? 'border-emerald text-emerald' : 'border-border/60 text-text-secondary'}`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex md:hidden flex-wrap justify-center gap-2 mt-2">
-          {links.map(({ label, href }) => (
-            <a key={label} href={href} className="px-3 py-1.5 rounded-full border border-emerald/40 text-[11px] text-text-primary">
-              {label}
-            </a>
-          ))}
-        </div>
-
-        <ChevronDown className="w-5 h-5 text-emerald animate-bounce motion-reduce:animate-none" />
       </div>
     </section>
   );
