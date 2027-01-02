@@ -4,6 +4,8 @@ import { Toaster } from 'react-hot-toast';
 import IntroScreen from './portfolio/components/IntroScreen';
 import Footer from './portfolio/components/Footer';
 import Hero from './portfolio/sections/Hero';
+import About from './portfolio/sections/About';
+import Contact from './portfolio/sections/Contact';
 import Login from './admin/pages/Login';
 import AdminLayout from './admin/layout/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
@@ -60,6 +62,8 @@ function App() {
                       setShowIntro(true);
                     }}
                   />
+                  <About />
+                  <Contact />
                 </main>
                 <Footer />
               </div>
